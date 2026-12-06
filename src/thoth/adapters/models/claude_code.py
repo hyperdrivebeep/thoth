@@ -23,14 +23,11 @@ from typing import Literal, Protocol, TypeVar, cast
 
 from pydantic import BaseModel, ValidationError
 
+from thoth.adapters.models import reference_schema as refs
 from thoth.adapters.models.codex_oauth import (
     constrain_action_families,
     prompt_envelope,
     strict_output_schema,
-)
-from thoth.adapters.models.reference_schema import (
-    apply_hypothesis_review_contract,
-    constrain_span_references,
 )
 from thoth.domain.canonical import canonical_payload, domain_digest, model_digest
 from thoth.domain.model import ModelRequest, ModelResult
@@ -49,7 +46,7 @@ ClaudeAuthMode = Literal["PROFILE", "EXPLICIT_API_KEY", "EXPLICIT_CLOUD"]
 _MIN_VERSION = (2, 1, 259)
 _MODELS = ("sonnet", "opus", "haiku")
 _EFFORTS = frozenset({"low", "medium", "high", "xhigh", "max"})
-_MAX_SCHEMA_CHARS = 16000
+_MAX_COMMAND_CHARS = 32_000  # CreateProcess caps a command line at 32,767 characters
 _MAX_WIRE_BYTES = 4_000_000
 
 
@@ -636,7 +633,7 @@ class ClaudeCodeModel(ModelPort):
         if request.max_output_tokens <= 0:
             raise ClaudeCodeUnavailable("CLAUDE_CODE_OUTPUT_LIMIT_INVALID")
         # The same output contract the Codex, xAI and Claude Messages routes send.
-        schema = constrain_span_references(
+        schema = refs.constrain_span_references(
             strict_output_schema(request.output_model),
             tuple(span.span_id for span in request.context_pack.evidence),
             request.context_pack.research_context,
@@ -646,11 +643,13 @@ class ClaudeCodeModel(ModelPort):
             schema = constrain_action_families(
                 schema, tuple(str(key) for key in cast(dict[object, object], allowed))
             )
-        schema = apply_hypothesis_review_contract(
+        schema = refs.apply_hypothesis_review_contract(
             schema, request.output_model, request.context_pack.research_context
         )
+        schema = refs.share_repeated_enums(schema)  # the schema travels on the command line
         schema_json = json.dumps(schema, ensure_ascii=False, separators=(",", ":"))
-        if len(schema_json) > _MAX_SCHEMA_CHARS:
+        argv = claude_print_argv(self._executable, self._model, effort, schema_json)
+        if len(subprocess.list2cmdline(argv)) > _MAX_COMMAND_CHARS:
             raise ClaudeCodeUnavailable("CLAUDE_CODE_SCHEMA_TOO_LARGE")
         prompt = prompt_envelope(request)
         payload = canonical_payload(
@@ -670,7 +669,6 @@ class ClaudeCodeModel(ModelPort):
         dispatch_id = reserve_model_dispatch(
             wire, request.max_output_tokens, self.control_capability
         )
-        argv = claude_print_argv(self._executable, self._model, effort, schema_json)
         env = _child_environment(self._workspace)
         env["CLAUDE_CODE_MAX_OUTPUT_TOKENS"] = str(request.max_output_tokens)
         # The official variable counts attempts (default five), not retries.

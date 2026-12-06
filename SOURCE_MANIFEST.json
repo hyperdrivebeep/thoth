@@ -1,6 +1,6 @@
 {
   "schema_version": "thoth-source-preview-manifest-v1",
-  "created_at": "2026-12-06T06:26:30.119134+00:00",
+  "created_at": "2026-12-06T07:43:36.672089+00:00",
   "license": "MIT",
   "git_history_included": false,
   "full_suite_verified": false,
@@ -4668,8 +4668,8 @@
     },
     {
       "path": "src/thoth/adapters/models/claude_code.py",
-      "sha256": "7c22818d9c60cb9472e478c146ac35b7c80e600157e8b46d8c7af47a43434dad",
-      "bytes": 31265
+      "sha256": "50ba2ff74efc5167f0d446c8b80d3b663144ce70ff336463a4f804b4f11cbb94",
+      "bytes": 31382
     },
     {
       "path": "src/thoth/adapters/models/claude_code_login.py",
@@ -4793,8 +4793,8 @@
     },
     {
       "path": "src/thoth/adapters/models/reference_schema.py",
-      "sha256": "e035569281392ceec411e493bca1d470258440c75a9bbd6bf20fc479492dad6d",
-      "bytes": 5645
+      "sha256": "63f1eac932db7ce2390526a1601188cf020b3b4d357ab95ab0a80bdf96b83ce1",
+      "bytes": 7970
     },
     {
       "path": "src/thoth/adapters/models/registry.py",
@@ -12543,8 +12543,8 @@
     },
     {
       "path": "tests/unit/models/test_claude_code.py",
-      "sha256": "11798bf91ef99a2c88c2d43301e677f239ba1cbd0a4a305bb5ba309582e58519",
-      "bytes": 20618
+      "sha256": "2b77a0a9c3a56f887a81ac37a09501655c3321145390b8f7f51d1d579ca8760a",
+      "bytes": 22989
     },
     {
       "path": "tests/unit/models/test_claude_code_executable.py",
@@ -12703,8 +12703,8 @@
     },
     {
       "path": "tests/unit/models/test_reference_schema_pinning.py",
-      "sha256": "e08ce696504863775b430fd6d1a72b710db42970228e5bd0851547b50b4fb3bd",
-      "bytes": 2309
+      "sha256": "e40582171273a8c75ae9bd0880e64ca9abad48350197ce8f02376184153a2233",
+      "bytes": 3259
     },
     {
       "path": "tests/unit/models/test_response_language_wire.py",
