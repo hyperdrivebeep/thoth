@@ -677,11 +677,8 @@ class ClaudeCodeModel(ModelPort):
         if effort is not None:
             env["CLAUDE_CODE_EFFORT_LEVEL"] = effort
         work = research_work.get()
-        timeout = (
-            self._timeout_seconds
-            if work is None
-            else min(self._timeout_seconds, work.boundary.call_timeout() or self._timeout_seconds)
-        )
+        # Like the Codex and xAI routes: inside research the boundary owns the deadline.
+        timeout = self._timeout_seconds if work is None else work.boundary.call_timeout()
         with tempfile.TemporaryDirectory(prefix="thoth-claude-model-") as temporary:
             process = await self._process_factory(argv, env, Path(temporary))
             try:
