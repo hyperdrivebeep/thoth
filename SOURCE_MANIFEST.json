@@ -1,6 +1,6 @@
 {
   "schema_version": "thoth-source-preview-manifest-v1",
-  "created_at": "2026-11-12T18:07:13.686015+00:00",
+  "created_at": "2026-12-06T06:20:34.703383+00:00",
   "license": "MIT",
   "git_history_included": false,
   "full_suite_verified": false,
@@ -1068,13 +1068,13 @@
     },
     {
       "path": "apps/web/src/components/ModelSettings.test.tsx",
-      "sha256": "f13b2db303de19e511aad15972c5281582976fe5bca0480b584848ba6020b97a",
-      "bytes": 31280
+      "sha256": "c6d9d34dc2a04ba67ea46641fae0a7b6f1b3a8dc99fdd580bb1627a38163ff24",
+      "bytes": 32004
     },
     {
       "path": "apps/web/src/components/ModelSettings.tsx",
-      "sha256": "47892ceac94dc13d860689e91a58c209317683909739dd9871c34622b669a2f8",
-      "bytes": 12292
+      "sha256": "891cd4c1c4b52453e8426ef2d76ae4eac8147b4e61d97f6f1d71eeb9b7dbad2c",
+      "bytes": 12517
     },
     {
       "path": "apps/web/src/components/NavigationDrawer.test.tsx",
@@ -4668,8 +4668,8 @@
     },
     {
       "path": "src/thoth/adapters/models/claude_code.py",
-      "sha256": "5a758e6100748969f7e7b4ec17f4c3ceab56bab7d63a791080f46f66dbd2f848",
-      "bytes": 31112
+      "sha256": "80a530063642f872b21da3b9265c449bc800f910b81426594fe2ffb6a2af7f03",
+      "bytes": 31533
     },
     {
       "path": "src/thoth/adapters/models/claude_code_login.py",
@@ -12543,8 +12543,8 @@
     },
     {
       "path": "tests/unit/models/test_claude_code.py",
-      "sha256": "fece5574aa6c90b6bcbb60104207ec3f24993caaf9a44945e6876fd922bcd9d5",
-      "bytes": 20479
+      "sha256": "11798bf91ef99a2c88c2d43301e677f239ba1cbd0a4a305bb5ba309582e58519",
+      "bytes": 20618
     },
     {
       "path": "tests/unit/models/test_claude_code_executable.py",

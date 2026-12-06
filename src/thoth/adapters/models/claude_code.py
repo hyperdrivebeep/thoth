@@ -541,8 +541,13 @@ def claude_print_argv(
         "--safe-mode",
         "--tools",
         "",
-        "--disallowedTools",
-        "*",
+        # --json-schema answers through Claude Code's internal StructuredOutput tool. A deny-all
+        # rule wins over every allow rule and also blocks that tool ("Permission to use
+        # StructuredOutput has been denied"), so allow exactly that one. Built-in tools stay off
+        # (--tools ""), no MCP server is loaded (--strict-mcp-config) and dontAsk refuses
+        # anything not allowed here.
+        "--allowedTools",
+        "StructuredOutput",
         "--permission-mode",
         "dontAsk",
         "--permission-prompts",

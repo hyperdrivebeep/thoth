@@ -136,7 +136,9 @@ async def test_cli_exact_no_tool_model_effort_schema_and_synthetic_result(
     assert result.scripted is False
     argv, env, cwd = captured[0]
     assert argv[argv.index("--tools") + 1] == ""
-    assert argv[argv.index("--disallowedTools") + 1] == "*"
+    assert argv[argv.index("--allowedTools") + 1] == "StructuredOutput"
+    # A deny-all rule outranks allow rules and blocks the structured answer itself.
+    assert "--disallowedTools" not in argv
     assert argv[argv.index("--permission-mode") + 1] == "dontAsk"
     assert argv[argv.index("--permission-prompts") + 1] == "none"
     assert all(
