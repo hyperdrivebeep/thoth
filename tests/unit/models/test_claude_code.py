@@ -574,3 +574,65 @@ def test_the_print_command_line_is_built_in_one_place() -> None:
     assert argv[argv.index("--effort") + 1] == "high"
     assert argv[argv.index("--json-schema") + 1] == '{"type":"object"}'
     assert "--effort" not in claude_print_argv(Path("claude.exe"), "sonnet", None, "{}")
+
+
+class _Spawned(Exception):
+    pass
+
+
+@pytest.mark.asyncio
+async def test_a_review_of_160_spans_fits_on_the_command_line(tmp_path: Path) -> None:
+    # 160 is the selection cap. The review schema names every span in four fields; written
+    # out each time it was about 35,000 characters and the call stopped before Claude ran.
+    from thoth.domain.absence_claim import ReviewProposalE2
+    from thoth.domain.enums import AuthorityState, CutoffState, SupportState, VerificationState
+    from thoth.domain.evidence import EvidenceSpan, SourceLocator
+
+    spans = tuple(
+        EvidenceSpan(
+            span_id=f"span:00000000-0000-4000-8000-{i:012d}",
+            project_id="project:synthetic",
+            artifact_id="artifact:synthetic",
+            source_version_id="source-version:synthetic",
+            locator=SourceLocator(page=1, line=i + 1),
+            exact_text=f"Synthetic sentence {i}",
+            text_sha256="b" * 64,
+            extraction_method="fixture",
+            support_state=SupportState.EXTRACTED,
+            authority_state=AuthorityState.INFORMAL,
+            verification_state=VerificationState.SCHEMA_VALID,
+            cutoff_state=CutoffState.ELIGIBLE,
+        )
+        for i in range(160)
+    )
+    base = _request_with_selection()
+    request = ModelRequest(
+        role=ModelRole.SEMANTIC_REVIEWER,
+        project_id=base.project_id,
+        cutoff_at=base.cutoff_at,
+        context_pack=base.context_pack.model_copy(update={"evidence": spans}),
+        output_model=ReviewProposalE2,
+        prompt_version=base.prompt_version,
+        model_policy_ref=base.model_policy_ref,
+        max_output_tokens=500,
+        model_settings=base.model_settings,
+    )
+    captured: list[tuple[str, ...]] = []
+
+    async def spawn(argv: tuple[str, ...], env: Mapping[str, str], cwd: Path) -> FakeProcess:
+        captured.append(argv)
+        raise _Spawned
+
+    model = ClaudeCodeModel(
+        tmp_path / "workspace",
+        model="sonnet",
+        executable=_binary(tmp_path),
+        process_factory=spawn,
+        status_probe=_connected,
+    )
+    with pytest.raises(_Spawned):
+        await model.structured(request)
+    argv = captured[0]
+    assert len(subprocess.list2cmdline(argv)) < 32_000
+    schema_json = argv[argv.index("--json-schema") + 1]
+    assert all(schema_json.count(span.span_id) == 1 for span in spans)

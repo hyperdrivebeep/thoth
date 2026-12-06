@@ -123,3 +123,64 @@ def apply_hypothesis_review_contract(
         else ()
     )
     return constrain_hypothesis_review(schema, ids)
+
+
+def _string_enum(value: object) -> tuple[str, ...] | None:
+    if not isinstance(value, dict):
+        return None
+    node = cast(dict[str, object], value)
+    items = node.get("enum")
+    if set(node) != {"type", "enum"} or node["type"] != "string" or not isinstance(items, list):
+        return None
+    values = cast(list[object], items)
+    return tuple(str(item) for item in values) if all(isinstance(v, str) for v in values) else None
+
+
+def share_repeated_enums(schema: dict[str, object]) -> dict[str, object]:
+    """Define each repeated string list once under $defs and point to it with $ref.
+
+    A review schema names the supplied span IDs in four fields; written out each time,
+    160 spans no longer fit on a command line. The accepted values do not change.
+    """
+    counts: dict[tuple[str, ...], int] = {}
+
+    def count(value: object) -> None:
+        key = _string_enum(value)
+        if key is not None:
+            counts[key] = counts.get(key, 0) + 1
+        elif isinstance(value, dict):
+            for child in cast(dict[str, object], value).values():
+                count(child)
+        elif isinstance(value, list):
+            for child in cast(list[object], value):
+                count(child)
+
+    count(schema)
+    raw_defs = schema.get("$defs")
+    defs = cast(dict[str, object], raw_defs) if isinstance(raw_defs, dict) else {}
+    names: dict[tuple[str, ...], str] = {}
+    for key, seen in counts.items():
+        if seen > 1:
+            name = f"SharedEnum{len(names) + 1}"
+            while name in defs:
+                name += "_"
+            names[key] = name
+
+    def replace(value: object) -> object:
+        key = _string_enum(value)
+        if key is not None and key in names:
+            return {"$ref": f"#/$defs/{names[key]}"}
+        if isinstance(value, dict):
+            return {k: replace(v) for k, v in cast(dict[str, object], value).items()}
+        if isinstance(value, list):
+            return [replace(child) for child in cast(list[object], value)]
+        return value
+
+    if not names:
+        return schema
+    shared = cast(dict[str, object], replace(schema))
+    shared["$defs"] = {
+        **cast(dict[str, object], shared.get("$defs", {})),
+        **{name: {"type": "string", "enum": list(key)} for key, name in names.items()},
+    }
+    return shared

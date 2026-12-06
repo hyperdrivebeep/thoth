@@ -7,6 +7,7 @@ import pytest
 from thoth.adapters.models.reference_schema import (
     constrain_hypothesis_review,
     constrain_span_references,
+    share_repeated_enums,
 )
 
 
@@ -14,6 +15,26 @@ def _mapping(value: object) -> dict[str, object]:
     assert isinstance(value, dict)
     assert all(isinstance(key, str) for key in cast(dict[object, object], value))
     return cast(dict[str, object], value)
+
+
+def test_repeated_string_lists_are_defined_once_and_referenced() -> None:
+    ids = {"type": "string", "enum": ["span:a", "span:b"]}
+    schema: dict[str, object] = {
+        "type": "object",
+        "properties": {
+            "evidence_refs": {"type": "array", "items": dict(ids)},
+            "ordered_span_ids": {"type": "array", "items": dict(ids)},
+            "requirement_id": {"type": "string", "enum": ["req:1"]},
+        },
+        "$defs": {"Existing": {"type": "object"}},
+    }
+    shared = share_repeated_enums(schema)
+    properties = _mapping(shared["properties"])
+    ref = {"$ref": "#/$defs/SharedEnum1"}
+    assert _mapping(properties["evidence_refs"])["items"] == ref
+    assert _mapping(properties["ordered_span_ids"])["items"] == ref
+    assert properties["requirement_id"] == {"type": "string", "enum": ["req:1"]}
+    assert shared["$defs"] == {"Existing": {"type": "object"}, "SharedEnum1": ids}
 
 
 @pytest.mark.parametrize("ids", [(), ("hyp:a",), ("hyp:a", "hyp:b")])
