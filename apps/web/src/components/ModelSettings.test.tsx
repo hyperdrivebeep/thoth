@@ -317,6 +317,21 @@ it("offers the explicit xai-oauth model without replacing an existing selection"
   expect(fixture.calls.some((call) => call.method === "model/settings/update")).toBe(false);
 });
 
+it("sends a first question with a newly chosen model that has no default effort", async () => {
+  await mount(false, { includeXaiModel: true, newSession: true });
+  const model = modelScope().querySelector<HTMLSelectElement>('[aria-label="연구 모델"]')!;
+  await act(async () => {
+    model.value = "xai-oauth/grok-4.6";
+    model.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await flush();
+  await submit();
+  const started = fixture.calls.filter((c) => c.method === "thread/start").at(-1);
+  expect(started?.input.provider).toBe("xai-oauth");
+  expect(started?.input.model).toBe("grok-4.6");
+  expect(container.textContent).not.toContain("요청 복구 정보를 저장하지 못했습니다");
+});
+
 it("keeps an unavailable saved model and effort visible until a user selects a new option", async () => {
   await mount(true);
   // Next to the question box the notice is one short line; the reason stays in its tooltip and for a screen reader.

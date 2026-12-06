@@ -541,8 +541,8 @@ def claude_print_argv(
         "--safe-mode",
         "--tools",
         "",
-        "--disallowedTools",
-        "*",
+        "--allowedTools",  # not a deny-all rule: that outranks allows and blocks --json-schema
+        "StructuredOutput",  # the tool that returns the structured answer; dontAsk refuses others
         "--permission-mode",
         "dontAsk",
         "--permission-prompts",

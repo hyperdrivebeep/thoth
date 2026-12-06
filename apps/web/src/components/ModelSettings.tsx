@@ -191,10 +191,12 @@ export function ModelSettings({
     catalogRows?.[0];
   const excluded = excludedModels(catalogRows);
   const choose = (next: ModelSelection) => {
-    const chosen = {
+    // No key when the model has no chosen effort: the submission record accepts an absent
+    // effort, not an undefined one, and refused to save (so nothing was sent).
+    const chosen: ModelSelection = {
       provider: next.provider,
       model: next.model,
-      reasoning_effort: next.reasoning_effort,
+      ...(next.reasoning_effort ? { reasoning_effort: next.reasoning_effort } : {}),
     };
     if (data?.availability === "UNAVAILABLE")
       setExplicitReplacement({ scope: scopeIdentity, readAt: query.dataUpdatedAt, choice: chosen });
