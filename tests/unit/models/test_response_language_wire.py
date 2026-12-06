@@ -213,5 +213,5 @@ async def test_claude_cli_carries_language_in_stdin_and_accounts_for_the_logical
     assert logical["schema"] == json.loads(
         captured["argv"][captured["argv"].index("--json-schema") + 1]
     )
-    assert str(logical["max_output_tokens"]) == captured["env"]["CLAUDE_CODE_MAX_OUTPUT_TOKENS"]
+    assert str(logical["response_tokens"]) == captured["env"]["CLAUDE_CODE_MAX_OUTPUT_TOKENS"]
     # The CLI's internal physical API request is not visible to this adapter.

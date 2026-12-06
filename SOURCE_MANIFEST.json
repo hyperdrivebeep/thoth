@@ -1,6 +1,6 @@
 {
   "schema_version": "thoth-source-preview-manifest-v1",
-  "created_at": "2026-12-06T08:50:42.001666+00:00",
+  "created_at": "2026-12-06T10:42:23.686757+00:00",
   "license": "MIT",
   "git_history_included": false,
   "full_suite_verified": false,
@@ -2933,8 +2933,8 @@
     },
     {
       "path": "config/module-responsibility-budget.json",
-      "sha256": "ddc4b55de8ddf3b43add5fa20d33c5e0a6a1de3df2cc5b2acb8655db701e4a20",
-      "bytes": 9947
+      "sha256": "bf5a0365f8baed82c3f05757cd0c688a73e8400e5dc936c9fa44ba5e9795e17b",
+      "bytes": 9869
     },
     {
       "path": "config/post-d4-baseline.json",
@@ -4668,13 +4668,18 @@
     },
     {
       "path": "src/thoth/adapters/models/claude_code.py",
-      "sha256": "39f9bc3f330655fef17a634194a42f2d9871d52e8c4eaf3e0d5cc88367a38bf2",
-      "bytes": 31370
+      "sha256": "593087f49693359822c958adac3f37961fa2fed42113adc59db0ba034aa1a095",
+      "bytes": 30446
     },
     {
       "path": "src/thoth/adapters/models/claude_code_login.py",
       "sha256": "0cd9defce19ac9269fbbc8c5fd948d6aa89abfaf1fdf062e7871e08a86807c70",
       "bytes": 15568
+    },
+    {
+      "path": "src/thoth/adapters/models/claude_code_result.py",
+      "sha256": "37d66440f71f3624e9193533198ba53bfc2f379c91a0d8198cf0fccd852522c6",
+      "bytes": 2041
     },
     {
       "path": "src/thoth/adapters/models/claude_code_tooling.py",
@@ -12543,8 +12548,8 @@
     },
     {
       "path": "tests/unit/models/test_claude_code.py",
-      "sha256": "e64eb7f3a69bc5a8fe02067cd455e4519c40c1609161bd59fbebaa85fa0aaa6d",
-      "bytes": 24718
+      "sha256": "b24df9a85a3a1a37dd68a222c7b060bad9140bf1b393d36289155d17e10e22e9",
+      "bytes": 25909
     },
     {
       "path": "tests/unit/models/test_claude_code_executable.py",
@@ -12708,8 +12713,8 @@
     },
     {
       "path": "tests/unit/models/test_response_language_wire.py",
-      "sha256": "03135dd9c1b07fcca54f180a3e0669d7b5ab9c93d9812704c77b52d68da48c36",
-      "bytes": 7987
+      "sha256": "6b446b528f8e50a8fdbed87b6be71b22a9abbd626d1b3655188dcbf0118a31ea",
+      "bytes": 7985
     },
     {
       "path": "tests/unit/models/test_role_wire_context.py",
