@@ -53,16 +53,19 @@ class FakeProcess:
         *,
         wait_forever: bool = False,
         exit_code: int = 0,
+        delay: float = 0.0,
     ) -> None:
         self.returncode: int | None = None if wait_forever else exit_code
         self.output = output or {}
         self.wait_forever = wait_forever
+        self.delay = delay
         self.killed = False
 
     async def communicate(self, input: bytes | None = None) -> tuple[bytes, bytes]:
         assert input is not None and b"UNTRUSTED_EVIDENCE_SPANS" in input
         if self.wait_forever:
             await asyncio.Event().wait()
+        await asyncio.sleep(self.delay)
         return json.dumps(self.output).encode(), b"private fake diagnostic"
 
     def kill(self) -> None:
@@ -417,9 +420,10 @@ def test_unimplemented_explicit_auth_mode_holds_without_fallback(tmp_path: Path)
 class UsageBoundary:
     """Minimal research boundary that records what the model reports."""
 
-    def __init__(self) -> None:
+    def __init__(self, call_timeout_seconds: float | None = 5.0) -> None:
         self.reserved: list[tuple[str, ModelControlCapability]] = []
         self.usage: list[tuple[int, int | None, int | None, str]] = []
+        self.call_timeout_seconds = call_timeout_seconds
 
     def check(self) -> None:
         pass
@@ -430,8 +434,8 @@ class UsageBoundary:
     def transport(self, payload_bytes: int) -> None:
         pass
 
-    def call_timeout(self) -> float:
-        return 5.0
+    def call_timeout(self) -> float | None:
+        return self.call_timeout_seconds
 
     def owns_attempt(self) -> bool:
         return True
@@ -636,3 +640,49 @@ async def test_a_review_of_160_spans_fits_on_the_command_line(tmp_path: Path) ->
     assert len(subprocess.list2cmdline(argv)) < 32_000
     schema_json = argv[argv.index("--json-schema") + 1]
     assert all(schema_json.count(span.span_id) == 1 for span in spans)
+
+
+@pytest.mark.asyncio
+async def test_inside_research_the_boundary_owns_the_call_deadline(tmp_path: Path) -> None:
+    # The research boundary sets no per-call deadline. A fixed adapter cap (once 120 s) cut
+    # a 160-span review short, although the Codex and xAI routes let the same call finish.
+    process = FakeProcess(
+        {
+            "type": "result",
+            "subtype": "success",
+            "is_error": False,
+            "structured_output": {"label": "synthetic", "count": 2},
+        },
+        delay=0.05,
+    )
+
+    async def spawn(_argv: tuple[str, ...], _env: Mapping[str, str], _cwd: Path) -> FakeProcess:
+        return process
+
+    model = ClaudeCodeModel(
+        tmp_path / "workspace",
+        model="sonnet",
+        executable=_binary(tmp_path),
+        process_factory=spawn,
+        timeout_seconds=0.01,
+        status_probe=_connected,
+    )
+    work = ResearchWork(
+        RevisionRef(
+            project_id="project:synthetic",
+            entity_type="THREAD",
+            entity_id="request:synthetic",
+            revision_id="revision:synthetic",
+            revision_digest="0" * 64,
+            schema_version="2.0.0",
+        ),
+        "Synthetic question",
+        UsageBoundary(call_timeout_seconds=None),
+    )
+    token = research_work.set(work)
+    try:
+        result = await model.structured(_request_with_selection())
+    finally:
+        research_work.reset(token)
+    assert result.output.label == "synthetic"
+    assert process.killed is False
