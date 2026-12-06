@@ -162,7 +162,8 @@ async def test_cli_exact_no_tool_model_effort_schema_and_synthetic_result(
     assert schema["title"] == "DemoOutput"
     assert schema["additionalProperties"] is False
     assert env["CLAUDE_CODE_EFFORT_LEVEL"] == "high"
-    assert env["CLAUDE_CODE_MAX_OUTPUT_TOKENS"] == "500"
+    # Thinking shares the CLI's per-response cap, so the 500-token answer budget is not the cap.
+    assert env["CLAUDE_CODE_MAX_OUTPUT_TOKENS"] == "32000"
     assert env["MAX_STRUCTURED_OUTPUT_RETRIES"] == "1"
     assert "ANTHROPIC_API_KEY" not in env
     assert env["DISABLE_AUTOUPDATER"] == "1"
@@ -270,6 +271,40 @@ async def test_any_other_failure_keeps_the_existing_code_and_the_cached_status(
     with pytest.raises(ClaudeCodeUnavailable, match="CLAUDE_CODE_EXECUTION_UNAVAILABLE"):
         await model.structured(_request_with_selection())
     assert dropped == []
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("subtype", "reason"),
+    [
+        ("error_max_turns", "CLAUDE_CODE_ERROR_MAX_TURNS"),
+        ("error_max_structured_output_retries", "CLAUDE_CODE_ERROR_MAX_STRUCTURED_OUTPUT_RETRIES"),
+        ("something_new", "CLAUDE_CODE_EXECUTION_UNAVAILABLE"),
+    ],
+)
+async def test_a_failed_run_names_the_cli_subtype_and_nothing_it_wrote(
+    tmp_path: Path, subtype: str, reason: str
+) -> None:
+    output: dict[str, object] = {
+        "type": "result",
+        "subtype": subtype,
+        "is_error": True,
+        "result": "private text",
+    }
+
+    async def spawn(_argv: tuple[str, ...], _env: Mapping[str, str], _cwd: Path) -> FakeProcess:
+        return FakeProcess(output, exit_code=1)
+
+    model = ClaudeCodeModel(
+        tmp_path / "workspace",
+        model="sonnet",
+        executable=_binary(tmp_path),
+        process_factory=spawn,
+        status_probe=_connected,
+    )
+    with pytest.raises(ClaudeCodeUnavailable) as raised:
+        await model.structured(_request_with_selection())
+    assert str(raised.value) == reason
 
 
 @pytest.mark.asyncio

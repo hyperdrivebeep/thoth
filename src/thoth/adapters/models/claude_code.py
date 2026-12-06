@@ -24,6 +24,7 @@ from typing import Literal, Protocol, TypeVar, cast
 from pydantic import BaseModel, ValidationError
 
 from thoth.adapters.models import reference_schema as refs
+from thoth.adapters.models.claude_code_result import login_required, reported_usage, stop_reason
 from thoth.adapters.models.codex_oauth import (
     constrain_action_families,
     prompt_envelope,
@@ -47,6 +48,9 @@ _MIN_VERSION = (2, 1, 259)
 _MODELS = ("sonnet", "opus", "haiku")
 _EFFORTS = frozenset({"low", "medium", "high", "xhigh", "max"})
 _MAX_COMMAND_CHARS = 32_000  # CreateProcess caps a command line at 32,767 characters
+# Claude Code's own default per-response cap. Its thinking shares the cap, so a 6,000-token
+# answer budget cut long reviews short; the Codex route does not cap reasoning either.
+_RESPONSE_TOKENS = 32_000
 _MAX_WIRE_BYTES = 4_000_000
 
 
@@ -561,25 +565,6 @@ def claude_print_argv(
     return tuple(argv)
 
 
-def _token_count(value: object) -> int | None:
-    return value if isinstance(value, int) and not isinstance(value, bool) and value >= 0 else None
-
-
-def _reported_usage(stdout: bytes) -> tuple[int | None, int | None]:
-    """Token counts from the JSON envelope; anything else stays unknown."""
-    try:
-        envelope: object = json.loads(stdout)
-    except (ValueError, TypeError):
-        return None, None
-    if not isinstance(envelope, dict):
-        return None, None
-    usage = cast(dict[str, object], envelope).get("usage")
-    if not isinstance(usage, dict):
-        return None, None
-    counts = cast(dict[str, object], usage)
-    return _token_count(counts.get("input_tokens")), _token_count(counts.get("output_tokens"))
-
-
 class ClaudeCodeModel(ModelPort):
     control_capability = ModelControlCapability(
         capability_id="claude-code-cli-observed-v2",
@@ -662,6 +647,7 @@ class ClaudeCodeModel(ModelPort):
                 "prompt_version": request.prompt_version,
                 "model_policy_ref": request.model_policy_ref,
                 "max_output_tokens": request.max_output_tokens,
+                "response_tokens": max(request.max_output_tokens, _RESPONSE_TOKENS),
                 "model_settings": selected,
             }
         )
@@ -670,7 +656,7 @@ class ClaudeCodeModel(ModelPort):
             wire, request.max_output_tokens, self.control_capability
         )
         env = _child_environment(self._workspace)
-        env["CLAUDE_CODE_MAX_OUTPUT_TOKENS"] = str(request.max_output_tokens)
+        env["CLAUDE_CODE_MAX_OUTPUT_TOKENS"] = str(max(request.max_output_tokens, _RESPONSE_TOKENS))
         # The official variable counts attempts (default five), not retries.
         # One structured attempt still does not prove one physical API request.
         env["MAX_STRUCTURED_OUTPUT_RETRIES"] = "1"
@@ -695,16 +681,16 @@ class ClaudeCodeModel(ModelPort):
         if len(stdout) > _MAX_WIRE_BYTES:
             raise ClaudeCodeUnavailable("CLAUDE_CODE_RESPONSE_TOO_LARGE")
         if work is not None:
-            input_tokens, output_tokens = _reported_usage(stdout)
+            input_tokens, output_tokens = reported_usage(stdout)
             work.boundary.record_usage(
                 dispatch_id, len(stdout), input_tokens, output_tokens, "UNKNOWN", None
             )
-        if _login_required(stdout):
+        if login_required(stdout):
             # Whatever the exit code, the CLI said it is not signed in: drop the cached status.
             invalidate_claude_code_status(self._workspace)
             raise ClaudeCodeUnavailable("CLAUDE_CODE_LOGIN_REQUIRED")
         if process.returncode != 0:
-            raise ClaudeCodeUnavailable("CLAUDE_CODE_EXECUTION_UNAVAILABLE")
+            raise ClaudeCodeUnavailable(stop_reason(stdout))
         try:
             raw_envelope: object = json.loads(stdout)
             envelope = (
@@ -737,25 +723,6 @@ class ClaudeCodeModel(ModelPort):
                 "MODEL_OUTPUT", cast(BaseModel, parsed), schema_version="1.0.0"
             ),
         )
-
-
-def _login_required(stdout: bytes) -> bool:
-    """The CLI's own JSON result says the profile is not signed in (`Not logged in · /login`)."""
-
-    try:
-        raw: object = json.loads(stdout)
-    except ValueError:
-        return False
-    if not isinstance(raw, dict):
-        return False
-    envelope = cast(dict[str, object], raw)
-    text = envelope.get("result")
-    return (
-        envelope.get("type") == "result"
-        and envelope.get("is_error") is True
-        and isinstance(text, str)
-        and ("not logged in" in text.lower() or "/login" in text)
-    )
 
 
 def claude_code_model_factory(

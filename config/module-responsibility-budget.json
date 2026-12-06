@@ -14,7 +14,7 @@
   ],
   "watched_modules": {
     "src/thoth/adapters/models/claude_code.py": {
-      "baseline_lines": 777,
+      "baseline_lines": 739,
       "top_level_symbols": [
         "ClaudeCodeUnavailable",
         "ClaudeProcess",
@@ -39,10 +39,7 @@
         "spawn_claude_process",
         "_stop_process_tree",
         "claude_print_argv",
-        "_token_count",
-        "_reported_usage",
         "ClaudeCodeModel",
-        "_login_required",
         "claude_code_model_factory"
       ],
       "policy": "over the 600-line limit when it was introduced; do not grow it; lower the baseline when it is split"
