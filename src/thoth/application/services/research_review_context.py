@@ -14,6 +14,8 @@ from thoth.domain.research_request import RevisionRef
 # The reviewer is v7: it may now be told to cite the checked arithmetic, and it receives earlier
 # roles' statements as labelled interpretations, so a stage saved under v6 is not reused.
 _PROMPT_VERSIONS = {
+    # v6 asks the ranker for a search phrase per gap; a v5 ranking has none, so it is not reused.
+    ModelRole.EVIDENCE_RERANKER: "evidence_reranker.v6",
     ModelRole.SEMANTIC_REVIEWER: "semantic_reviewer.v7",
     ModelRole.REVIEW_ADJUDICATOR: "review_adjudicator.v6",
 }
@@ -35,8 +37,8 @@ def ranking_context(
                 "requirement_set_ref": ref.model_dump(mode="json"),
                 "task": "Rank relevance; preserve exact IDs, Korean "
                 "terms, abbreviations and units. Relevance does not imply support. "
-                "Return unselected "
-                "required information as explicit gaps. JSON-pointer table indexes are "
+                "Return unselected required information as explicit gaps, and give each "
+                "a short search phrase in gap_queries. JSON-pointer table indexes are "
                 "not printed table numbers. Structure is expanded after your ranking.",
             },
         }

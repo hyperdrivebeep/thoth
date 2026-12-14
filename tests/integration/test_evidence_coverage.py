@@ -53,12 +53,16 @@ prepare = _load_prepare()
 class RerankerPicksNothing(ControlledResearchModel):
     """The relevance stage returns no ids: only what the server keeps on its own survives."""
 
+    gap_queries: tuple[str, ...] = ()
+
     async def structured[T: BaseModel](self, request: ModelRequest[T]) -> ModelResult[T]:
         if request.role != ModelRole.EVIDENCE_RERANKER:
             return await super().structured(request)
         self.calls.append(request)  # type: ignore[arg-type]
         parsed = request.output_model.model_validate(
-            EvidenceRanking(ordered_span_ids=(), rationale="none").model_dump()
+            EvidenceRanking(
+                ordered_span_ids=(), rationale="none", gap_queries=self.gap_queries
+            ).model_dump()
         )
         return ModelResult(
             output=parsed,
@@ -165,6 +169,27 @@ async def test_a_pinned_span_survives_both_selection_stages_when_the_ranker_pick
         for name, stage in (("planner", planner), ("ranker", ranker), ("reviewer", reviewer)):
             assert set(pinned) <= {span.span_id for span in stage}, name
         assert 'value: "0.80"' in texts(reviewer)
+    finally:
+        runtime.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("phrases", [(), ("false-track limits every listed weather condition",)])
+async def test_a_gap_phrase_brings_a_span_the_first_search_missed_to_the_reviewer(
+    tmp_path: Path, phrases: tuple[str, ...]
+) -> None:
+    model = RerankerPicksNothing()
+    model.gap_queries = phrases
+    runtime, rpc = await opened_demo(tmp_path, model)
+    try:
+        await start_from_row(rpc, runtime, RAIN)
+        wanted = (
+            "statement: The synthetic radar meets its detection and false-track limits "
+            "in every listed weather condition."
+        )
+        assert wanted not in texts(given(model, ModelRole.EVIDENCE_RERANKER))
+        # The ranker picks nothing either way; only its search phrase brings the line in.
+        assert (wanted in texts(given(model, ModelRole.SEMANTIC_REVIEWER))) == bool(phrases)
     finally:
         runtime.close()
 

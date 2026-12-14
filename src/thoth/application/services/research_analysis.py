@@ -34,7 +34,7 @@ from thoth.application.services.research_assembly import assemble_research_conte
 from thoth.application.services.research_coverage import assess_coverage
 from thoth.application.services.research_discovery import discover_sources
 from thoth.application.services.research_gaps import gap_targets, validate_gaps
-from thoth.application.services.research_retrieval import dense_for, work_candidates
+from thoth.application.services.research_retrieval import dense_for, gap_hits, work_candidates
 from thoth.application.services.research_role_context import bundle_view, role_context
 from thoth.application.services.research_source_digest import versioned_source_digest
 from thoth.application.services.research_stage_reuse import reuse_stage_if_exact
@@ -418,7 +418,7 @@ class ResearchAnalysis:
             ModelRole.EVIDENCE_RERANKER,
             EvidenceRanking,
         )
-        assembly = self.assemble(work, ranked.ordered_span_ids, candidates, source)
+        assembly = self.assemble(work, *gap_hits(work, ranked, candidates, source), source)
         work.evidence = assembly.evidence
         work.context["context_bundle"] = bundle_view(assembly)
         work.context["internal_expansion_waves"] = [

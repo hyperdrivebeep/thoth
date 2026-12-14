@@ -1,6 +1,6 @@
 {
   "schema_version": "thoth-source-preview-manifest-v1",
-  "created_at": "2026-12-06T10:42:23.686757+00:00",
+  "created_at": "2026-12-14T23:17:16.155834+00:00",
   "license": "MIT",
   "git_history_included": false,
   "full_suite_verified": false,
@@ -6903,8 +6903,8 @@
     },
     {
       "path": "src/thoth/application/services/research_analysis.py",
-      "sha256": "646e66ca963195768a18c8e998697286d242b947514574c0a4c35b8ffecd9d39",
-      "bytes": 27087
+      "sha256": "445d4bc819fc7a033d32077f933eca2f7fd9d69e5cda0ed47578c2714119db27",
+      "bytes": 27105
     },
     {
       "path": "src/thoth/application/services/research_answer.py",
@@ -7108,8 +7108,8 @@
     },
     {
       "path": "src/thoth/application/services/research_retrieval.py",
-      "sha256": "eb6e1f16a0a1ae3095fa8cb38841a11607a7e9d684b25969854ab9aefbdef97d",
-      "bytes": 9823
+      "sha256": "71a67706bc2cc5d31325b47e0e3fe6017f99d349a94c6cb9b1b4c01a63f28033",
+      "bytes": 11890
     },
     {
       "path": "src/thoth/application/services/research_retrieval_policy.py",
@@ -7118,8 +7118,8 @@
     },
     {
       "path": "src/thoth/application/services/research_review_context.py",
-      "sha256": "2d7d8af748a7b641c6b8efc964355273ea927a90f35509f4d21c7fe80274efdf",
-      "bytes": 4918
+      "sha256": "a975a8483002b03105fd898e8daaf273ef45aa757b2cbe8e1f0fd8994a41648a",
+      "bytes": 5125
     },
     {
       "path": "src/thoth/application/services/research_role_context.py",
@@ -7973,8 +7973,8 @@
     },
     {
       "path": "src/thoth/domain/evidence_requirements.py",
-      "sha256": "095ea775a2cffedf47d92d172914dde4eff4d5fbd57122d53d5c8b13626b0218",
-      "bytes": 10601
+      "sha256": "035de5fee47d5018dfbcc1fd6a121a0780771fca575c4571470890a1d37b8907",
+      "bytes": 11022
     },
     {
       "path": "src/thoth/domain/execution.py",
@@ -10423,8 +10423,8 @@
     },
     {
       "path": "tests/integration/test_evidence_coverage.py",
-      "sha256": "90068cf9fc91c76ad2462c29cbd6e913c8fda14e9c8435771985d56580d9c643",
-      "bytes": 8940
+      "sha256": "22838eae84b41ccff23a4ad7b247e0fdd05f0a9f36af0d39759f60ea2a1fb516",
+      "bytes": 9943
     },
     {
       "path": "tests/integration/test_evidence_full_rpc.py",
@@ -13503,8 +13503,8 @@
     },
     {
       "path": "tests/unit/test_model_instruction_sentences.py",
-      "sha256": "dde89b2db86bdaf2fe9c97852d64517e8fe044a375a9dfbe2c1eb501a40a47e8",
-      "bytes": 4450
+      "sha256": "35e4d98aee2d65f8eb738d95df2c8ceee666e86e3e6b62c8912704711656c6e0",
+      "bytes": 4537
     },
     {
       "path": "tests/unit/test_model_interpretation_view.py",
@@ -13620,6 +13620,11 @@
       "path": "tests/unit/test_research_failure_cause.py",
       "sha256": "25654f1178e5d42dd17ba860883773520b88e277c8493a92558f17324fa175f4",
       "bytes": 888
+    },
+    {
+      "path": "tests/unit/test_research_gap_search.py",
+      "sha256": "5944ce6d7d917cd1bfe6dc8940edc34f8724a90ba24d2471a56891ce9b4bc73d",
+      "bytes": 3710
     },
     {
       "path": "tests/unit/test_research_identity_contract_imports.py",

@@ -99,7 +99,8 @@ def test_repaired_roles_have_new_prompt_version() -> None:
     assert research_prompt_version(ModelRole.SEMANTIC_REVIEWER) == "semantic_reviewer.v7"
     assert research_prompt_version(ModelRole.REVIEW_ADJUDICATOR) == "review_adjudicator.v6"
     assert research_prompt_version(ModelRole.RESEARCH_PLANNER) == "research_planner.v5"
-    assert research_prompt_version(ModelRole.EVIDENCE_RERANKER) == "evidence_reranker.v5"
+    # v6: the ranker writes a search phrase per gap, which a v5 ranking does not have.
+    assert research_prompt_version(ModelRole.EVIDENCE_RERANKER) == "evidence_reranker.v6"
 
 
 def test_numeric_instruction_is_in_the_sentence_integrity_inventory() -> None:
