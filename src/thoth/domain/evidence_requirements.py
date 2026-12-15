@@ -1,6 +1,6 @@
 """Question-scoped requirements, relevance and reviewed support are separate axes."""
 
-from typing import Literal, cast
+from typing import Annotated, Literal, cast
 
 from pydantic import Field, StrictBool, StrictInt, StrictStr, model_validator
 
@@ -68,6 +68,13 @@ class EvidenceRanking(DomainModel):
         default=(),
         description="Map each omitted item to a current requirement and known anchors; "
         "unresolved gaps are proposals, never automatic gates.",
+    )
+    gap_queries: tuple[Annotated[str, Field(max_length=120)], ...] = Field(
+        default=(),
+        max_length=6,
+        description="One short search phrase for each required item missing from the candidates, "
+        "in the sources' language: the entity and the quantity or unit, for example "
+        "'AWR2944 output power dBm'. Each phrase is searched once more over the connected sources.",
     )
 
 

@@ -19,6 +19,7 @@ from thoth.application.services.research_selection_context import (
 from thoth.domain.behavior_policy import BehaviorPolicyError
 from thoth.domain.canonical import canonical_payload, domain_digest
 from thoth.domain.evidence import EvidenceSpan, connected_retrieval_spans
+from thoth.domain.evidence_requirements import EvidenceRanking
 from thoth.domain.research_execution import ResearchWork
 from thoth.domain.retrieval_coverage import RetrievalSelection
 from thoth.domain.retrieval_embedding import DenseMaterial
@@ -27,6 +28,7 @@ from thoth.domain.retrieval_lane import (
     LaneSelection,
     RetrievalRequest,
     block_key,
+    grouped_bm25_v1,
     select_retrieval_context,
 )
 
@@ -35,6 +37,9 @@ from thoth.domain.retrieval_lane import search_terms as search_terms
 from thoth.domain.retrieval_lane import tokens as tokens
 from thoth.domain.retrieval_routing_policy import RetrievalRoutingPolicy
 from thoth.ports.artifact_ledger import ArtifactLedgerPort
+
+# How many new spans one gap phrase may add. A seven-value pilot found each value in the top five.
+GAP_HITS_PER_QUERY = 5
 
 
 def text_neighbors(
@@ -199,6 +204,50 @@ def work_candidates(
         contextual_refs=() if context is None else context.ordered_refs,
     )
     return result
+
+
+def gap_hits(
+    work: ResearchWork,
+    ranked: EvidenceRanking,
+    candidates: tuple[EvidenceSpan, ...],
+    source: tuple[EvidenceSpan, ...],
+) -> tuple[tuple[str, ...], tuple[EvidenceSpan, ...]]:
+    """The ranking and candidates after one more search for each gap the ranker named.
+
+    The first search ranks every connected span against the whole question at once, so a short
+    table row such as "Output power 13.5 dBm" loses to long prose. Each gap phrase is searched on
+    its own with the grouped BM25 lane, once and never again. The new spans go in front of the
+    ranking so the context budget keeps them, and work.context records what each phrase added.
+    """
+    queries = tuple(dict.fromkeys(q.strip() for q in ranked.gap_queries if q.strip()))
+    if not queries:
+        return ranked.ordered_span_ids, candidates
+    eligible = connected_retrieval_spans(source)
+    taken = set(ranked.ordered_span_ids)
+    added: list[EvidenceSpan] = []
+    log: list[dict[str, object]] = []
+    for query in queries:
+        request = RetrievalRequest(query, (), eligible, glossary=current_glossary())
+        found: list[str] = []
+        for span in grouped_bm25_v1(request, eligible):
+            if len(found) == GAP_HITS_PER_QUERY:
+                break
+            if span.span_id not in taken:
+                taken.add(span.span_id)
+                added.append(span)
+                found.append(span.span_id)
+        log.append({"query": query, "added_refs": found})
+    work.context["gap_search"] = {
+        "version": "1.0.0",
+        "lane": "GROUPED_BM25:1.0.0",
+        "per_query": GAP_HITS_PER_QUERY,
+        "queries": log,
+    }
+    known = {s.span_id for s in candidates}
+    return (
+        (*(s.span_id for s in added), *ranked.ordered_span_ids),
+        (*candidates, *(s for s in added if s.span_id not in known)),
+    )
 
 
 def pinned_first(
