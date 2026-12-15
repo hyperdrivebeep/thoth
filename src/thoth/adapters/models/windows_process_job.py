@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import ctypes
+import errno
 import msvcrt
 import os
 import subprocess
@@ -269,8 +270,15 @@ class WindowsJobProcess:
                 if input:
                     self._stdin.write(input)
                     self._stdin.flush()
+            except OSError as exc:
+                # A child that ends before reading all its input closes the pipe, and Windows
+                # reports a broken pipe or EINVAL. Its output and exit code still say why, as
+                # asyncio's communicate keeps them on other systems.
+                if not isinstance(exc, BrokenPipeError) and exc.errno != errno.EINVAL:
+                    raise
             finally:
-                self._stdin.close()
+                with suppress(OSError):
+                    self._stdin.close()
 
         _written, stdout, stderr = await asyncio.gather(
             asyncio.to_thread(feed),

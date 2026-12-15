@@ -1,6 +1,6 @@
 {
   "schema_version": "thoth-source-preview-manifest-v1",
-  "created_at": "2026-12-14T23:17:16.155834+00:00",
+  "created_at": "2026-12-15T01:11:59.622404+00:00",
   "license": "MIT",
   "git_history_included": false,
   "full_suite_verified": false,
@@ -4853,8 +4853,8 @@
     },
     {
       "path": "src/thoth/adapters/models/windows_process_job.py",
-      "sha256": "3458b5bd6a693e7e439785c5d97e5164acc568ea261625947f82843af3fa88c7",
-      "bytes": 19229
+      "sha256": "9e01f00af7742178e2ffb62e770eea814ba680854a1eb160be6f3944558556b6",
+      "bytes": 19691
     },
     {
       "path": "src/thoth/adapters/models/windows_user_sid.py",
@@ -12773,8 +12773,8 @@
     },
     {
       "path": "tests/unit/models/test_windows_process_job.py",
-      "sha256": "e0dcc46684427a56458e025316c96ece644d00777d88e259d34829f95fa156b5",
-      "bytes": 8958
+      "sha256": "3707a90c012fc37614af76075313591c8555875097abc1cfc85daf70d066d9fe",
+      "bytes": 9664
     },
     {
       "path": "tests/unit/models/test_windows_profile_output_encoding.py",

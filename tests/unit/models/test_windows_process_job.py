@@ -57,6 +57,24 @@ async def test_suspended_job_child_returns_output_without_existing_processes(
 
 
 @pytest.mark.asyncio
+async def test_a_child_that_ends_before_reading_its_input_still_reports_its_exit(
+    tmp_path: Path,
+) -> None:
+    # Claude Code can stop before it reads a large prompt. Writing to the closed pipe then fails
+    # with EINVAL on Windows; the child's own output and exit code must still come back.
+    from thoth.adapters.models.windows_process_job import spawn_windows_job
+
+    child = spawn_windows_job(
+        (sys.executable, "-c", "import sys; print('stopped early'); sys.exit(3)"),
+        _synthetic_env(),
+        tmp_path,
+    )
+    output, _errors = await child.communicate(b"x" * 2_000_000)
+    assert output.strip() == b"stopped early"
+    assert child.returncode == 3
+
+
+@pytest.mark.asyncio
 async def test_job_termination_confirms_synthetic_child_exit(tmp_path: Path) -> None:
     from thoth.adapters.models.windows_process_job import spawn_windows_job
 
